@@ -21,23 +21,58 @@ const client = new MongoClient(uri, {
   }
 });
 
+let categoriesCollection;
+let productsCollection;
+
+
+
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } finally {
-    // Ensures that the client will close when you finish/error
-    await client.close();
+
+    //bulkCartel database
+    const db = client.db("bulkCartel");
+    categoriesCollection = db.collection("categories");
+     productsCollection = db.collection("products");
+
+     // GET all categories
+    app.get('/categories', async (req, res) => {
+      try {
+        const categories = await categoriesCollection.find().toArray();
+        res.send(categories);
+      } catch (err) {
+        console.error("Error fetching categories:", err);
+        res.status(500).send({ error: 'Internal Server Error' });
+      }
+    });
+
+    //GET products by category name
+    app.get('/products/category/:name', async (req, res) => {
+      try {
+        const categoryName = req.params.name;
+        const products = await productsCollection
+          .find({ category: categoryName })
+          .toArray();
+
+        res.send(products);
+      } catch (err) {
+        console.error("Error fetching products by category:", err);
+        res.status(500).send({ error: 'Failed to fetch products' });
+      }
+    });
+
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error);
   }
 }
 run().catch(console.dir);
 
 
 app.get('/', (req,res)=>{
-    res.send('Bulk cartel local server is here.')
+    res.send('Bulk cartel API is running.')
 });
 
 app.listen(port, ()=>{
