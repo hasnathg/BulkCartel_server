@@ -1,6 +1,6 @@
 const express = require('express');
 const cors =require('cors');
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectID } = require('mongodb');
 require('dotenv').config();
 const app =express();
 const port =process.env.PORT || 3000;
@@ -63,6 +63,60 @@ async function run() {
         res.status(500).send({ error: 'Failed to fetch products' });
       }
     });
+
+    // get product by ID
+     app.get('/products/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const product = await productsCollection.findOne({ _id: new ObjectId(id) });
+        if (!product) {
+          return res.status(404).send({ error: 'Product not found' });
+        }
+        res.send(product);
+      } catch (err) {
+        console.error("Error fetching product by ID:", err);
+        res.status(500).send({ error: 'Failed to fetch product' });
+      }
+    });
+
+    // decrement product quantity by patch
+     app.patch('/products/decrement/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const { quantity } = req.body;
+
+        const product = await productsCollection.findOne({ _id: new ObjectId(id) });
+
+        if (!product) {
+          return res.status(404).send({ success: false, message: 'Product not found' });
+        }
+
+        if (quantity < product.minimum_selling_quantity) {
+          return res.status(400).send({
+            success: false,
+            message: `Minimum order quantity is ${product.minimum_selling_quantity}`
+          });
+        }
+
+        if (product.available_quantity < quantity) {
+          return res.status(400).send({
+            success: false,
+            message: 'Insufficient stock available'
+          });
+        }
+
+        const result = await productsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $inc: { available_quantity: -quantity } }
+        );
+
+        res.send({ success: true, message: 'Quantity updated', result });
+      } catch (err) {
+        console.error("❌ Error updating product quantity:", err);
+        res.status(500).send({ success: false, message: 'Server error' });
+      }
+    });
+
 
   } catch (error) {
     console.error("Failed to connect to MongoDB:", error);

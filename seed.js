@@ -52,6 +52,7 @@ const products = [
     price: 59.99,
     rating: 4.5,
     image: "https://images.unsplash.com/photo-1585386959984-a415522e3f57?q=80",
+    available_quantity:200,
   },
   {
     name: "Smartphone Charger",
@@ -62,6 +63,7 @@ const products = [
     price: 14.99,
     rating: 4.2,
     image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?q=80",
+    available_quantity:200,
   },
 
   {
@@ -73,6 +75,7 @@ const products = [
     rating: 4.8,
     description: "Latest iPhone with A16 Bionic chip and 48MP camera.",
     minimum_selling_quantity: 5,
+    available_quantity:200,
   },
   {
     name: "Samsung Galaxy S23",
@@ -83,6 +86,7 @@ const products = [
     rating: 4.6,
     description: "Flagship phone with AMOLED display and triple camera.",
     minimum_selling_quantity: 5,
+    available_quantity:200,
   },
   {
     name: "Air Fryer",
@@ -93,6 +97,7 @@ const products = [
     rating: 4.5,
     description: "Oil-free air fryer with digital controls.",
     minimum_selling_quantity: 10,
+    available_quantity:200,
   },
   {
     name: "Blender",
@@ -103,6 +108,7 @@ const products = [
     price: 39.99,
     rating: 4.3,
     image: "https://images.unsplash.com/photo-1601049911999-3a8e2299c2e8?q=80",
+    available_quantity:200,
   },
   {
     name: "Men's Denim Jacket",
@@ -113,6 +119,7 @@ const products = [
     price: 49.99,
     rating: 4.4,
     image: "https://images.unsplash.com/photo-1530847887473-83eaa6e6f65d?q=80",
+    available_quantity:200,
   },
   {
     name: "Women's Sneakers",
@@ -123,6 +130,7 @@ const products = [
     price: 29.99,
     rating: 4.1,
     image: "https://images.unsplash.com/photo-1528701800489-20be38b3b5f1?q=80",
+    available_quantity:200,
   },
   {
     name: "Men's Leather Jacket",
@@ -133,6 +141,7 @@ const products = [
     rating: 4.7,
     description: "Genuine leather biker jacket for men.",
     minimum_selling_quantity: 3,
+    available_quantity:200,
   },
   {
     name: "Industrial Drill Machine",
@@ -143,6 +152,7 @@ const products = [
     rating: 4.4,
     description: "Heavy-duty drill machine with multiple speed settings.",
     minimum_selling_quantity: 2,
+    available_quantity:200,
   },
   {
     name: "Electric Drill",
@@ -153,6 +163,7 @@ const products = [
     price: 129.99,
     rating: 4.7,
     image: "https://images.unsplash.com/photo-1595433562696-19bdb148d3f5?q=80",
+    available_quantity:200,
   },
   {
     name: "Welding Machine",
@@ -163,6 +174,7 @@ const products = [
     price: 299.99,
     rating: 4.6,
     image: "https://images.unsplash.com/photo-1618886614639-6e1b82d5c497?q=80",
+    available_quantity:200,
   },
    {
     name: "Facial Cleanser",
@@ -173,6 +185,7 @@ const products = [
     price: 12.99,
     rating: 4.3,
     image: "https://images.unsplash.com/photo-1626178796604-f692c8d52b76?q=80",
+    available_quantity:200,
   },
   {
     name: "Hair Dryer",
@@ -183,6 +196,7 @@ const products = [
     price: 24.99,
     rating: 4.4,
     image: "https://images.unsplash.com/photo-1611075382289-b3e3a0c16976?q=80",
+    available_quantity:200,
   },
   {
     name: "Organic Face Serum",
@@ -193,6 +207,7 @@ const products = [
     rating: 4.9,
     description: "Hydrating and anti-aging face serum.",
     minimum_selling_quantity: 20,
+    available_quantity:200,
   },
   {
     name: "Car Air Filter",
@@ -203,6 +218,7 @@ const products = [
     price: 19.99,
     rating: 4.2,
     image: "https://images.unsplash.com/photo-1589939705384-5185137d7c3b?q=80",
+    available_quantity:200,
   },
   {
     name: "LED Headlights",
@@ -213,6 +229,7 @@ const products = [
     price: 34.99,
     rating: 4.5,
     image: "https://images.unsplash.com/photo-1614440659304-c239a9a9a3d5?q=80",
+    available_quantity:200,
   },
    {
     name: "A4 Notebooks (Pack of 10)",
@@ -223,6 +240,7 @@ const products = [
     price: 15.99,
     rating: 4.0,
     image: "https://images.unsplash.com/photo-1589829545856-cb8a9d78ea3b?q=80",
+    available_quantity:200,
   },
   {
     name: "Ballpoint Pens (Box of 50)",
@@ -233,6 +251,7 @@ const products = [
     price: 9.99,
     rating: 4.3,
     image: "https://images.unsplash.com/photo-1596813679931-3d512fd6e9c5?q=80",
+    available_quantity:200,
   },
 ];
 
