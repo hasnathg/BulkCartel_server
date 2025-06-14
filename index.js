@@ -1,6 +1,6 @@
 const express = require('express');
 const cors =require('cors');
-const { MongoClient, ServerApiVersion, ObjectID } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config();
 const app =express();
 const port =process.env.PORT || 3000;
@@ -64,6 +64,17 @@ async function run() {
       }
     });
 
+    //GET all products
+    app.get('/products', async (req, res) => {
+      try {
+        const products = await productsCollection.find().toArray();
+        res.send(products);
+      } catch (err) {
+        console.error("Error fetching products:", err);
+        res.status(500).send({ error: 'Failed to fetch products' });
+      }
+    });
+
     // get product by ID
      app.get('/products/:id', async (req, res) => {
       try {
@@ -112,10 +123,12 @@ async function run() {
 
         res.send({ success: true, message: 'Quantity updated', result });
       } catch (err) {
-        console.error("❌ Error updating product quantity:", err);
+        console.error("Error updating product quantity:", err);
         res.status(500).send({ success: false, message: 'Server error' });
       }
     });
+
+    // update product
 
 
   } catch (error) {
