@@ -130,6 +130,28 @@ async function run() {
 
     // update product
 
+    app.patch('/products/update/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updatedProduct = req.body;
+
+        const result = await productsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedProduct }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).send({ success: false, message: 'Product not found or no changes' });
+        }
+
+        res.send({ success: true, message: 'Product updated successfully', result });
+      } catch (err) {
+        console.error("Error updating product:", err);
+        res.status(500).send({ success: false, message: 'Server error' });
+      }
+    });
+
+
 
   } catch (error) {
     console.error("Failed to connect to MongoDB:", error);
