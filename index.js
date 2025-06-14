@@ -37,6 +37,7 @@ async function run() {
     const db = client.db("bulkCartel");
     categoriesCollection = db.collection("categories");
      productsCollection = db.collection("products");
+     await productsCollection.createIndex({ name: 1, brand: 1 }, { unique: true });
 
      // GET all categories
     app.get('/categories', async (req, res) => {
@@ -150,6 +151,40 @@ async function run() {
         res.status(500).send({ success: false, message: 'Server error' });
       }
     });
+
+    // post products ad
+
+  app.post('/products', async (req, res) => {
+  try {
+    const product = req.body;
+
+    const existing = await productsCollection.findOne({
+      name: product.name,
+      brand: product.brand
+    });
+
+    if (existing) {
+      return res.status(409).send({
+        success: false,
+        message: 'Product already exists'
+      });
+    }
+
+    const result = await productsCollection.insertOne(product);
+    res.send({
+      success: true,
+      message: 'Product added',
+      insertedId: result.insertedId
+    });
+  } catch (err) {
+    console.error('Error adding product:', err);
+    res.status(500).send({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
 
 
 
