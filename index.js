@@ -23,6 +23,7 @@ const client = new MongoClient(uri, {
 
 let categoriesCollection;
 let productsCollection;
+let cartCollection;
 
 
 
@@ -35,9 +36,10 @@ async function run() {
 
     //bulkCartel database
     const db = client.db("bulkCartel");
-    categoriesCollection = db.collection("categories");
+     categoriesCollection = db.collection("categories");
      productsCollection = db.collection("products");
      await productsCollection.createIndex({ name: 1, brand: 1 }, { unique: true });
+     cartCollection = db.collection("cart");
 
      // GET all categories
     app.get('/categories', async (req, res) => {
@@ -185,7 +187,57 @@ async function run() {
   }
 });
 
+// Get cart items
+app.get('/cart/:userEmail', async (req, res) => {
+  try {
+    const items = await cartCollection.find({ userEmail: req.params.userEmail }).toArray();
+    res.send(items);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send({ success: false });
+  }
+});
 
+// Add to cart
+app.post('/cart', async (req, res) => {
+  try {
+    const record = { ...req.body, purchasedAt: new Date() };
+    await cartCollection.insertOne(record);
+    res.send({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send({ success: false });
+  }
+});
+
+
+app.delete('/cart/:id', async (req, res) => {
+  const id = req.params.id;
+
+  if (!ObjectId.isValid(id)) {
+    return res.status(400).send({ success: false, message: "Invalid ObjectId" });
+  }
+
+  try {
+    const cartItem = await cartCollection.findOne({ _id: new ObjectId(id) });
+
+    if (!cartItem) {
+      return res.status(404).send({ success: false, message: "Cart item not found" });
+    }
+
+    await productsCollection.updateOne(
+      { _id: new ObjectId(cartItem.productId) },
+      { $inc: { available_quantity: cartItem.quantity } }
+    );
+
+    await cartCollection.deleteOne({ _id: new ObjectId(id) });
+
+    res.send({ success: true });
+  } catch (err) {
+    console.error("Delete error:", err);
+    res.status(500).send({ success: false, message: "Server error" });
+  }
+});
 
 
   } catch (error) {
