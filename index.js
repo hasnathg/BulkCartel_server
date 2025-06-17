@@ -8,7 +8,7 @@ const port =process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-
+// myproduct
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.nfpioi1.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -52,25 +52,13 @@ async function run() {
       }
     });
 
-    //GET products by category name
-    app.get('/products/category/:name', async (req, res) => {
-      try {
-        const categoryName = req.params.name;
-        const products = await productsCollection
-          .find({ category: categoryName })
-          .toArray();
 
-        res.send(products);
-      } catch (err) {
-        console.error("Error fetching products by category:", err);
-        res.status(500).send({ error: 'Failed to fetch products' });
-      }
-    });
-
-    //GET all products
+    // GET all products or user-specific products by email
     app.get('/products', async (req, res) => {
       try {
-        const products = await productsCollection.find().toArray();
+        const email = req.query.email;
+        const query = email ? { email } : {};
+        const products = await productsCollection.find(query).toArray();
         res.send(products);
       } catch (err) {
         console.error("Error fetching products:", err);
@@ -92,6 +80,75 @@ async function run() {
         res.status(500).send({ error: 'Failed to fetch product' });
       }
     });
+
+
+     //  Get products by category name
+    app.get('/products/category/:name', async (req, res) => {
+      try {
+        const categoryName = req.params.name;
+        const products = await productsCollection.find({ category: categoryName }).toArray();
+        res.send(products);
+      } catch (err) {
+        console.error("Error fetching products by category:", err);
+        res.status(500).send({ error: 'Failed to fetch products' });
+      }
+    });
+
+    // POST add new product
+    app.post('/products', async (req, res) => {
+      try {
+        const product = req.body;
+
+        const existing = await productsCollection.findOne({
+          name: product.name,
+          brand: product.brand
+        });
+
+        if (existing) {
+          return res.status(409).send({
+            success: false,
+            message: 'Product already exists'
+          });
+        }
+        const result = await productsCollection.insertOne(product);
+        res.send({
+          success: true,
+          message: 'Product added',
+          insertedId: result.insertedId
+        });
+      } catch (err) {
+        console.error('Error adding product:', err);
+        res.status(500).send({
+          success: false,
+          message: 'Server error'
+        });
+      }
+    });
+
+     //  PATCH update product
+    app.patch('/products/update/:id', async (req, res) => {
+      try {
+        const id = req.params.id;
+        const updatedProduct = req.body;
+
+        const result = await productsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedProduct }
+        );
+
+        if (result.modifiedCount === 0) {
+          return res.status(404).send({ success: false, message: 'Product not found or no changes' });
+        }
+
+        res.send({ success: true, message: 'Product updated successfully', result });
+      } catch (err) {
+        console.error("Error updating product:", err);
+        res.status(500).send({ success: false, message: 'Server error' });
+      }
+    });
+
+
+
 
     // decrement product quantity by patch
      app.patch('/products/decrement/:id', async (req, res) => {
@@ -131,61 +188,6 @@ async function run() {
       }
     });
 
-    // update product
-
-    app.patch('/products/update/:id', async (req, res) => {
-      try {
-        const id = req.params.id;
-        const updatedProduct = req.body;
-
-        const result = await productsCollection.updateOne(
-          { _id: new ObjectId(id) },
-          { $set: updatedProduct }
-        );
-
-        if (result.modifiedCount === 0) {
-          return res.status(404).send({ success: false, message: 'Product not found or no changes' });
-        }
-
-        res.send({ success: true, message: 'Product updated successfully', result });
-      } catch (err) {
-        console.error("Error updating product:", err);
-        res.status(500).send({ success: false, message: 'Server error' });
-      }
-    });
-
-    // post products ad
-
-  app.post('/products', async (req, res) => {
-  try {
-    const product = req.body;
-
-    const existing = await productsCollection.findOne({
-      name: product.name,
-      brand: product.brand
-    });
-
-    if (existing) {
-      return res.status(409).send({
-        success: false,
-        message: 'Product already exists'
-      });
-    }
-
-    const result = await productsCollection.insertOne(product);
-    res.send({
-      success: true,
-      message: 'Product added',
-      insertedId: result.insertedId
-    });
-  } catch (err) {
-    console.error('Error adding product:', err);
-    res.status(500).send({
-      success: false,
-      message: 'Server error'
-    });
-  }
-});
 
 // Get cart items
 app.get('/cart/:userEmail', async (req, res) => {
