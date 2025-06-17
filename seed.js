@@ -260,25 +260,37 @@ async function run() {
   try {
     await client.connect();
     const db = client.db("bulkCartel");
-
     const categoryCollection = db.collection("categories");
     const productCollection = db.collection("products");
 
-    // Clean collections
-    await categoryCollection.deleteMany({});
-    await productCollection.deleteMany({});
+    
+    for (const category of categories) {
+      const existingCategory = await categoryCollection.findOne({ name: category.name });
+      if (!existingCategory) {
+        await categoryCollection.insertOne(category);
+        console.log(`Inserted category: ${category.name}`);
+      } else {
+        console.log(`Category already exists: ${category.name}`);
+      }
+    }
 
-    // Insert categories
-    const catResult = await categoryCollection.insertMany(categories);
-    console.log(`${catResult.insertedCount} categories inserted.`);
-
-    // Insert products
-    const productResult = await productCollection.insertMany(products);
-    console.log(`${productResult.insertedCount} products inserted.`);
+   
+    for (const product of products) {
+      const existingProduct = await productCollection.findOne({
+        name: product.name,
+        brand: product.brand,
+      });
+      if (!existingProduct) {
+        await productCollection.insertOne(product);
+        console.log(`Inserted product: ${product.name} (${product.brand})`);
+      } else {
+        console.log(`Product already exists: ${product.name} (${product.brand})`);
+      }
+    }
   } catch (error) {
     console.error("Error seeding database:", error);
   } finally {
-    // await client.close();
+    await client.close();
   }
 }
 
