@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+const jwt = require('jsonwebtoken');
+const admin = require("firebase-admin");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -19,6 +21,67 @@ const client = new MongoClient(uri, {
   },
 });
 
+// firebase admin
+
+const serviceAccount = require("./bulkcartel-client-firebase-admin.json");
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+
+// jwt route
+
+app.post('/jwt', async (req, res) => {
+  const { idToken } = req.body;
+
+  if (!idToken) {
+    return res.status(400).json({ error: 'ID token required' });
+  }
+
+  try {
+    // Verify Firebase ID token
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+
+    const token = jwt.sign(
+      { 
+        uid: decodedToken.uid,
+        email: decodedToken.email,
+        name: decodedToken.name || '',
+        picture: decodedToken.picture || ''
+      },
+      JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN }
+    );
+
+    res.json({ token });
+  } catch (error) {
+    console.error('Error verifying Firebase ID token:', error);
+    res.status(401).json({ error: 'Invalid Firebase ID token' });
+  }
+});
+
+// JWT verification middleware
+function verifyJWT(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    return res.status(401).json({ error: 'Unauthorized: No token provided' });
+  }
+
+  const token = authHeader.split(' ')[1]; //  "Bearer <token>"
+
+  jwt.verify(token, JWT_SECRET, (err, decoded) => {
+    if (err) {
+      return res.status(403).json({ error: 'Forbidden: Invalid token' });
+    }
+    req.user = decoded; // attach decoded token payload to req.user
+    next();
+  });
+}
+
+
 let categoriesCollection;
 let productsCollection;
 let cartCollection;
@@ -33,7 +96,6 @@ async function run() {
     productsCollection = db.collection("products");
     cartCollection = db.collection("cart");
 
-    // Ensure unique index on products for name + brand
     await productsCollection.createIndex({ name: 1, brand: 1 }, { unique: true });
 
     // Routes
@@ -49,10 +111,16 @@ async function run() {
       }
     });
 
-    // Get all products (optional email filter)
-    app.get('/products', async (req, res) => {
+    // Get all products 
+    app.get('/products', verifyJWT, async (req, res) => {
       try {
         const email = req.query.email;
+
+        // If email query is present, will check if it matches JWT user email
+        if (email && req.user.email !== email) {
+          return res.status(403).json({ error: 'Forbidden access' });
+        }
+
         const query = email ? { email } : {};
         const products = await productsCollection.find(query).toArray();
         res.json(products);
@@ -93,9 +161,14 @@ async function run() {
     });
 
     // Add new product
-    app.post('/products', async (req, res) => {
+    app.post('/products', verifyJWT, async (req, res) => {
       try {
         const product = req.body;
+
+        
+        if (product.email && product.email !== req.user.email) {
+          return res.status(403).json({ success: false, message: 'Forbidden: email mismatch' });
+        }
 
         const existing = await productsCollection.findOne({ name: product.name, brand: product.brand });
         if (existing) {
@@ -111,13 +184,14 @@ async function run() {
     });
 
     // Update product
-    app.patch('/products/update/:id', async (req, res) => {
+   app.patch('/products/update/:id', verifyJWT, async (req, res) => {
       try {
         const id = req.params.id;
         if (!ObjectId.isValid(id)) {
           return res.status(400).json({ success: false, message: 'Invalid product ID' });
         }
         const updatedProduct = req.body;
+
         const result = await productsCollection.updateOne({ _id: new ObjectId(id) }, { $set: updatedProduct });
 
         if (result.matchedCount === 0) {
@@ -131,7 +205,7 @@ async function run() {
     });
 
     // Decrement product quantity
-    app.patch('/products/decrement/:id', async (req, res) => {
+    app.patch('/products/decrement/:id', verifyJWT, async (req, res) => {
       try {
         const id = req.params.id;
         const { quantity } = req.body;
@@ -161,11 +235,18 @@ async function run() {
       }
     });
 
+
     // Get cart items for user
-    app.get('/cart/:userEmail', async (req, res) => {
+    app.get('/cart/:userEmail', verifyJWT, async (req, res) => {
       try {
         const userEmail = req.params.userEmail;
+
+        if (req.user.email !== userEmail) {
+          return res.status(403).json({ success: false, message: "Forbidden access" });
+        }
+
         const items = await cartCollection.find({ userEmail }).toArray();
+        console.log("Cart items for", userEmail, ":", items);
         res.json(items);
       } catch (error) {
         console.error(error);
@@ -174,8 +255,11 @@ async function run() {
     });
 
     // Add to cart
-    app.post('/cart', async (req, res) => {
+     app.post('/cart', verifyJWT, async (req, res) => {
       try {
+        if (req.body.userEmail !== req.user.email) {
+          return res.status(403).json({ success: false, message: 'Forbidden: email mismatch' });
+        }
         const record = { ...req.body, purchasedAt: new Date() };
         await cartCollection.insertOne(record);
         res.json({ success: true });
@@ -186,7 +270,7 @@ async function run() {
     });
 
     // Delete from cart
-    app.delete('/cart/:id', async (req, res) => {
+    app.delete('/cart/:id', verifyJWT, async (req, res) => {
       const id = req.params.id;
 
       if (!ObjectId.isValid(id)) {
@@ -197,6 +281,10 @@ async function run() {
         const cartItem = await cartCollection.findOne({ _id: new ObjectId(id) });
         if (!cartItem) {
           return res.status(404).json({ success: false, message: "Cart item not found" });
+        }
+
+        if (cartItem.userEmail !== req.user.email) {
+          return res.status(403).json({ success: false, message: "Forbidden: can't delete other's cart item" });
         }
 
         await productsCollection.updateOne(
@@ -211,6 +299,7 @@ async function run() {
         res.status(500).json({ success: false, message: "Server error" });
       }
     });
+
 
     // Base route
     app.get('/', (req, res) => {
